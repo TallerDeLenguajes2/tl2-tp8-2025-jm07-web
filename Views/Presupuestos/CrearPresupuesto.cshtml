@@ -1,14 +1,21 @@
-@model Presupuestos
+@model tl2_tp8_2025_jm07_web.ViewModels.PresupuestoViewModel
+
+@{
+ ViewData["Title"] = "Crear Presupuesto";
+}
+
 <section class="d-flex justify-content-center align-items-center" style="height: 70vh;">
     <article class="border rounded p-5">
         <form asp-controller="Presupuestos" asp-action="CrearPresupuesto" method="post">
             <section class="form-group p-2">
-                <label asp-for="nombreDestinatario" class="form-label">Nombre del destinatario</label>
-                <input type="text" asp-for="nombreDestinatario" class="form-control-sm">
+                <label asp-for="NombreDestinatario" class="form-label">Nombre del destinatario</label>
+                <input type="text" asp-for="NombreDestinatario" class="form-control-sm">
+                <span asp-validation-for="NombreDestinatario" class="text-danger"></span>
             </section>
             <section class="form-group d-flex justify-content-between p-2">
                 <label asp-for="FechaCreacion" class="form-label">Fecha</label>
                 <input type="text" asp-for="FechaCreacion" class="form-control-sm">
+                <span asp-validation-for="FechaCreacion" class="text-danger"></span>
             </section>
             <section class="form-group p-2">
                 <input type="submit" value="crear" class="btn btn-primary">
@@ -17,3 +24,7 @@
         </form>
     </article>
 </section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

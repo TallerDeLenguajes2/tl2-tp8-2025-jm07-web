@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using tl2_tp8_2025_jm07_web.Models;
 using tl2_tp8_2025_jm07_web.Repositories;
+using tl2_tp8_2025_jm07_web.ViewModels; 
 
 namespace tl2_tp8_2025_jm07_web.Controllers;
 
@@ -27,10 +28,23 @@ public class ProductosController : Controller
     }
 
     [HttpPost]
-    public IActionResult CrearProducto(Producto nuevoProducto)
+    public IActionResult CrearProducto(ProductoViewModel productoVM)
     {
+        // 1. CHEQUEO DE SEGURIDAD DEL SERVIDOR
+        if (!ModelState.IsValid)
+        {
+            // Si falla: Devolvemos el ViewModel con los datos y errores a la Vista
+            return View(productoVM);
+        }
+        // 2. SI ES VÁLIDO: Mapeo Manual de VM a Modelo de Dominio
+        var nuevoProducto = new Producto
+        {
+            descripcion = productoVM.Descripcion,
+            precio = productoVM.Precio
+        };
+        // 3. Llamada al Repositorio
         productoRepository.CrearProducto(nuevoProducto);
-        return RedirectToAction("Index");
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]
@@ -41,10 +55,24 @@ public class ProductosController : Controller
     }
 
     [HttpPost]
-    public IActionResult ModificarProducto(Producto producto)
+    public IActionResult ModificarProducto(int id, ProductoViewModel productoVM)
     {
-        productoRepository.ModificarProducto(producto.idProducto, producto);
-        return RedirectToAction("Index");
+        if (id != productoVM.IdProducto) return NotFound();
+        // 1. CHEQUEO DE SEGURIDAD DEL SERVIDOR
+        if (!ModelState.IsValid)
+        {
+            return View(productoVM);
+        }
+        // 2. Mapeo Manual de VM a Modelo de Dominio
+        var productoAEditar = new Producto
+        {
+            idProducto = productoVM.IdProducto, // Necesario para el UPDATE
+            descripcion = productoVM.Descripcion,
+            precio = productoVM.Precio
+        };
+        // 3. Llamada al Repositorio
+        productoRepository.ModificarProducto(id, productoAEditar);
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]

@@ -1,16 +1,23 @@
-﻿@model Producto
+﻿@model tl2_tp8_2025_jm07_web.ViewModels.ProductoViewModel
+
+@{
+    ViewData["Title"] = "Modificar Producto";
+}
+
 <section class="d-flex justify-content-center align-items-center" style="height: 70vh;">
     <article class="border rounded p-5">
         <form asp-controller="Productos" asp-action="ModificarProducto" method="post">
             <section class="form-group p-2">
-                <label asp-for="descripcion" class="form-label">Descripcion</label>
-                <input type="text" asp-for="descripcion" class="form-control-sm" value="@Model.descripcion">
+                <label asp-for="Descripcion" class="form-label">Descripcion</label>
+                <input type="text" asp-for="Descripcion" class="form-control-sm" value="@Model.Descripcion">
+                <span asp-validation-for="Descripcion" class="text-danger"></span>
             </section>
             <section class="form-group d-flex justify-content-between p-2">
-                <label asp-for="precio" class="form-label">Precio</label>
-                <input type="number" asp-for="precio" class="form-control-sm" value="@Model.precio">
+                <label asp-for="Precio" class="form-label">Precio</label>
+                <input type="number" asp-for="Precio" class="form-control-sm" value="@Model.Precio">
+                <span asp-validation-for="Precio" class="text-danger"></span>
             </section>
-            <input type="hidden" asp-for="@Model.idProducto">
+            <input type="hidden" asp-for="@Model.IdProducto">
             <section class="form-group p-2">
                 <input type="submit" value="modificar" class="btn btn-primary">
                 <a class="btn btn-secondary" asp-controller="Productos" asp-action="Index">volver</a>
@@ -18,3 +25,7 @@
         </form>
     </article>
 </section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

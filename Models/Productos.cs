@@ -4,11 +4,11 @@ public class Producto
 {
     public int idProducto { get; set; }
     public string ?descripcion { get; set; }
-    public double precio { get; set; }
+    public decimal precio { get; set; }
 
     public Producto() { }
 
-    public Producto(int id, string descripcion, double precio)
+    public Producto(int id, string descripcion, decimal precio)
     {
         idProducto = id;
         this.descripcion = descripcion;
