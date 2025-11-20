@@ -1,0 +1,41 @@
+@model tl2_tp8_2025_jm07_web.ViewModels.AgregarProductoViewModel
+
+@{
+    ViewData["Title"] = "Agregar Producto al Presupuesto";
+}
+
+<h2>Agregar Producto al Presupuesto Nro @Model.IdPresupuesto</h2>
+<hr />
+<section class="row">
+    <section class="col-md-6">
+        <form asp-action="AgregarProducto">
+            <input type="hidden" asp-for="IdPresupuesto" />
+                
+            <section class="form-group">
+                <label asp-for="IdProducto" class="control-label"></label>
+                <select asp-for="IdProducto" asp-items="@Model.ListaProductos" class="form-control">
+                    <option value="">-- Seleccionar Producto --</option>
+                </select>
+                <span asp-validation-for="IdProducto" class="text-danger"></span>
+            </section>
+
+            <section class="form-group">
+                <label asp-for="Cantidad" class="control-label"></label>
+                <input asp-for="Cantidad" class="form-control" />
+                <span asp-validation-for="Cantidad" class="text-danger"></span>
+            </section>
+                
+            <section class="form-group mt-4">
+                <input type="submit" value="Añadir Producto" class="btn btn-primary" />
+            </section>
+        </form>
+    </section>
+</section>
+    
+<section class="mt-3">
+    <a asp-action="Details" asp-route-id="@Model.IdPresupuesto">Volver al Presupuesto</a>
+</section>
+    
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

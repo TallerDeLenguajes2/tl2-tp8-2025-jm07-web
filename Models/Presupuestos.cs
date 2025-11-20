@@ -18,9 +18,9 @@ public class Presupuestos
     }
 
     //Metodos
-    public double MontoPresupuesto()
+    public decimal MontoPresupuesto()
     {
-        double monto = 0;
+        decimal monto = 0;
         foreach (var item in detalle)
         {
             monto += item.producto.precio * item.cantidad;
@@ -28,14 +28,14 @@ public class Presupuestos
         return monto;
     }
 
-    public double MontoPresupuestoConIva()
+    public decimal MontoPresupuestoConIva()
     {
-        double montoConIVA = 0;
+        decimal montoConIVA = 0;
         foreach (var item in detalle)
         {
             montoConIVA += item.producto.precio * item.cantidad;
         }
-        return montoConIVA * 1.21;
+        return montoConIVA * 1.21m;
     }
 
     public int CantidadProductos()

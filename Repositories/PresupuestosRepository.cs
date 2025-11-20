@@ -70,7 +70,7 @@ public class PresupuestosRepository
                 {
                     idProducto = Convert.ToInt32(lector2["IdProducto"]),
                     descripcion = lector2["Descripcion"].ToString(),
-                    precio = Convert.ToDouble(lector2["Precio"])
+                    precio = Convert.ToDecimal(lector2["Precio"])
                 };
 
                 var detalle = new PresupuestosDetalle
@@ -132,7 +132,7 @@ public class PresupuestosRepository
             {
                 idProducto = Convert.ToInt32(lector2["IdProducto"]),
                 descripcion = lector2["Descripcion"].ToString(),
-                precio = Convert.ToDouble(lector2["Precio"])
+                precio = Convert.ToDecimal(lector2["Precio"])
             };
 
             var detalle = new PresupuestosDetalle
@@ -205,21 +205,53 @@ public class PresupuestosRepository
             existePresupuesto = true;
         }
 
-        //S noi existe el producto y el presupuesto retorno falso
+        //S no existe el producto y el presupuesto retorno falso
         if (!existeProducto || !existePresupuesto)
         {
             return false;
         }
 
-        string sql3 = "INSERT INTO presupuestosDetalle (IdPresupuesto, IdProducto, Cantidad) VALUES (@IdPresupuesto, @IdProducto, @Cantidad)";
-        using var comando3 = new SqliteCommand(sql3, conexion);
+        // Verifico si ya existe el mismo producto en el presupuesto
+        bool yaExiste = false;
+        string sqlExiste = @"SELECT 1 
+                            FROM presupuestosDetalle 
+                            WHERE IdPresupuesto = @idPresupuesto AND IdProducto = @idProducto LIMIT 1";
 
-        comando3.Parameters.Add(new SqliteParameter("@IdPresupuesto", id));
-        comando3.Parameters.Add(new SqliteParameter("@IdProducto", idProd));
-        comando3.Parameters.Add(new SqliteParameter("@Cantidad", cantidad));
+        using var comando3 = new SqliteCommand(sqlExiste, conexion);
+        comando3.Parameters.Add(new SqliteParameter("@idPresupuesto", id));
+        comando3.Parameters.Add(new SqliteParameter("@idProducto", idProd));
+            
+        using var lector3 = comando3.ExecuteReader();
+        yaExiste = lector3.Read(); // true si encontró al menos una fila
 
-        int filasAfectadas = comando3.ExecuteNonQuery();
-        return filasAfectadas > 0;
+        // Actualizo o inserto según corresponda
+        if (yaExiste)
+        {
+            string sqlUpdate = @"UPDATE presupuestosDetalle 
+                             SET Cantidad = Cantidad + @Cantidad 
+                             WHERE IdPresupuesto = @idPresupuesto AND IdProducto = @idProducto";
+            using var comandoUpdate = new SqliteCommand(sqlUpdate, conexion);
+            
+            comandoUpdate.Parameters.Add(new SqliteParameter("@Cantidad", cantidad));
+            comandoUpdate.Parameters.Add(new SqliteParameter("@idPresupuesto", id));
+            comandoUpdate.Parameters.Add(new SqliteParameter("@idProducto", idProd));
+            int filas = comandoUpdate.ExecuteNonQuery();
+            
+            return filas > 0;
+        }
+        else
+        {
+            string sqlInsert = @"INSERT INTO presupuestosDetalle (IdPresupuesto, IdProducto, Cantidad)
+                             VALUES (@idPresupuesto, @idProducto, @Cantidad)";
+            using var comandoInsert = new SqliteCommand(sqlInsert, conexion);
+            
+            comandoInsert.Parameters.Add(new SqliteParameter("@idPresupuesto", id));
+            comandoInsert.Parameters.Add(new SqliteParameter("@idProducto", idProd));
+            comandoInsert.Parameters.Add(new SqliteParameter("@Cantidad", cantidad));
+            
+            int filas = comandoInsert.ExecuteNonQuery();
+            return filas > 0;
+        }
     }
 
     public bool EliminarPresupuesto(int id)
