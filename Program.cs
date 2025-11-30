@@ -1,4 +1,22 @@
+using tl2_tp8_2025_jm07_webl.Interfaces; 
+using tl2_tp8_2025_jm07_web.Repositories; 
+using tl2_tp8_2025_jm07_web.Services; // ❗ Nuevo using
+
 var builder = WebApplication.CreateBuilder(args);
+
+// Habilitar servicios de sesiones
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30); // Tiempo de expiración de la sesión
+    options.Cookie.HttpOnly = true; // Solo accesible desde HTTP, no JavaScript
+    options.Cookie.IsEssential = true; // Necesario incluso si el usuario no acepta cookies
+});
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IUserRepository, UsuarioRepository>();
+builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
+builder.Services.AddScoped<IProductoRepository, ProductoRepository>();
+builder.Services.AddScoped<IPresupuestoRepository, PresupuestoRepository>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
