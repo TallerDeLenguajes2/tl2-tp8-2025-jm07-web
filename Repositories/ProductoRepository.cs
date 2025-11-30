@@ -3,10 +3,15 @@ using tl2_tp8_2025_jm07_web.Models;
 
 namespace tl2_tp8_2025_jm07_web.Repositories;
 
-public class ProductoRepository
+public class ProductoRepository: IProductoRepository
 {
     //Conexion con mi base de datos
     private readonly string cadenaConexion = "Data Source=DB/Tienda.db;";
+
+    // Constructor Síncrono (sin parámetros, necesario para la instanciación directa en el Controller)
+    public ProductoRepository()
+    {
+    }
 
     public void CrearProducto(Producto producto)
     {

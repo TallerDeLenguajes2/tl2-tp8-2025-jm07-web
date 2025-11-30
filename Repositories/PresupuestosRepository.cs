@@ -3,7 +3,7 @@ using tl2_tp8_2025_jm07_web.Models;
 
 namespace tl2_tp8_2025_jm07_web.Repositories;
 
-public class PresupuestosRepository
+public class PresupuestosRepository: IPresupuestoRepository
 {
     //Conexion con mi base de datos
     private readonly string cadenaConexion = "Data Source=DB/Tienda.db;";
