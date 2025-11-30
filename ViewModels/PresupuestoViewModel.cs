@@ -1,13 +1,12 @@
 using System.ComponentModel.DataAnnotations;
-using System;
 namespace tl2_tp8_2025_jm07_web.ViewModels;
 
 public class PresupuestoViewModel
 {
     public int IdPresupuesto { get; set; }
     // Validación: Requerido
-    [Display(Name = "Nombre o Email del Destinatario")]
-    [Required(ErrorMessage = "El nombre o email es obligatorio.")]
+    [Display(Name = "Nombre del Destinatario")]
+    [Required(ErrorMessage = "El nombre es obligatorio.")]
     // Opcional: Se puede añadir la validación de formato de email si se opta por guardar el mail.
     // [EmailAddress(ErrorMessage = "El formato del email no es válido.")]
     public string NombreDestinatario { get; set;}

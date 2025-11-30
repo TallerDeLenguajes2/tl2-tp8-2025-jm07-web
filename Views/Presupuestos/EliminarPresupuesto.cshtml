@@ -1,5 +1,38 @@
-@model int
-<section class="d-flex justify-content-center align-items-center" style="height: 70vh;">
+@model tl2_tp8_2025_jm07_web.Models.Presupuestos
+
+@{
+    ViewData["Title"] = "Eliminar Presupuesto";
+}
+
+<h2>Eliminar Presupuesto</h2>
+<hr />
+
+<section class="border rounded p-5 bg-light">
+    <article>
+        <h4>Presupuesto</h4>
+            <table class="table table-bordered">
+                <tr>
+                    <th>ID</th>
+                    <td>@Model.IdPresupuesto</td>
+                </tr>
+                <tr>
+                    <th>Descripción</th>
+                    <td>@Model.NombreDestinatario</td>
+                </tr>
+                <tr>
+                    <th>Fecha de Creación</th>
+                    <td>@Model.FechaCreacion</td>
+                </tr>
+            </table>
+    </article> 
+    <form asp-action="ConfirmarEliminarPresupuesto" method="post">
+        <input type="hidden" name="id" value="@Model.IdPresupuesto" />
+        <input type="submit" value="Eliminar" class="btn btn-danger" /> |
+        <a class="btn btn-primary" asp-action="Index">Volver</a>
+    </form>
+</section>
+
+<!-- <section class="d-flex justify-content-center align-items-center" style="height: 70vh;">
     <article class="border rounded p-5 bg-light">
         <p class="text-center">Confirmar eliminacion</p>
         <section>
@@ -7,4 +40,4 @@
             <a asp-controller="Presupuestos" asp-action="Index" class="btn btn-primary m-3">Cancelar</a>
         </section>
     </article>
-</section>
+</section>-->

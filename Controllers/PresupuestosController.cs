@@ -9,10 +9,8 @@ namespace tl2_tp8_2025_jm07_web.Controllers;
 
 public class PresupuestosController : Controller
 {
-    private PresupuestosRepository presupuestosRepository;
-
-    // Necesitamos el repositorio de Productos para llenar el dropdown
-    private ProductoRepository productoRepository;
+    private readonly PresupuestosRepository presupuestosRepository;
+    private readonly ProductoRepository productoRepository; // Necesitamos el repositorio de Productos para llenar el dropdown
     public PresupuestosController()
     {
         presupuestosRepository = new PresupuestosRepository();
@@ -30,12 +28,31 @@ public class PresupuestosController : Controller
     [HttpGet]
     public IActionResult CrearPresupuesto()
     {
-        return View();
+        return View(new PresupuestoViewModel()); 
     }
 
     [HttpPost]
-    public IActionResult CrearPresupuesto(Presupuestos nuevoPresupuesto)
+    public IActionResult CrearPresupuesto(PresupuestoViewModel presupuestoVM)
     {
+        // VALIDACIÓN: La fecha no puede ser futura
+        if (presupuestoVM.FechaCreacion > DateTime.Today)
+        {
+            ModelState.AddModelError("FechaCreacion", "La fecha ingresada no es válida.");
+        }
+
+        // 2. CHEQUEO DE SEGURIDAD (incluye el error de Fecha si se añadió)
+        if (!ModelState.IsValid)
+        {
+                //Si falla: Retorna a la misma vista con el VM para mostrar los errores
+            return View(presupuestoVM); 
+        }
+
+        Presupuestos nuevoPresupuesto = new Presupuestos
+        {
+            NombreDestinatario = presupuestoVM.NombreDestinatario,
+            FechaCreacion = presupuestoVM.FechaCreacion
+        };
+        
         presupuestosRepository.CrearPresupuesto(nuevoPresupuesto);
         return RedirectToAction("Index");
     }
@@ -44,6 +61,10 @@ public class PresupuestosController : Controller
     public IActionResult DetallePresupuesto(int id)
     {
         var presupuesto = presupuestosRepository.ObtenerPorId(id);
+        if (presupuesto == null)
+        {
+            return NotFound();
+        }
         return View(presupuesto);
     }
 
@@ -51,31 +72,58 @@ public class PresupuestosController : Controller
     public IActionResult ModificarPresupuesto(int id)
     {
         var presupuesto = presupuestosRepository.ObtenerPorId(id);
-        return View(presupuesto);
+        if (presupuesto == null) return NotFound();
+
+        var presupuestoVM = new PresupuestoViewModel
+        {
+            IdPresupuesto = presupuesto.IdPresupuesto,
+            NombreDestinatario = presupuesto.NombreDestinatario,
+            FechaCreacion = presupuesto.FechaCreacion
+        };
+        return View(presupuestoVM);
     }
 
     [HttpPost]
-    public IActionResult ModificarPresupuesto(Presupuestos presupuesto)
+    public IActionResult ModificarPresupuesto(int id, PresupuestoViewModel presupuestoVM)
     {
-        presupuestosRepository.ModificarPresupuesto(presupuesto.IdPresupuesto, presupuesto);
-        return RedirectToAction("Index");
+        if (id != presupuestoVM.IdPresupuesto) return NotFound();
+
+        // VALIDACIÓN: La fecha no puede ser futura
+        if (presupuestoVM.FechaCreacion > DateTime.Today)
+        {
+            ModelState.AddModelError("FechaCreacion", "La fecha ingresada no es válida.");
+        }
+
+        Presupuestos presupuestoAEditar = new Presupuestos
+        {
+            IdPresupuesto = presupuestoVM.IdPresupuesto,
+            NombreDestinatario = presupuestoVM.NombreDestinatario,
+            FechaCreacion = presupuestoVM.FechaCreacion
+        };
+
+        presupuestosRepository.ModificarPresupuesto(presupuestoAEditar);
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]
     public IActionResult EliminarPresupuesto(int id)
     {
-        return View(id);
+        var presupuesto = presupuestosRepository.ObtenerPorId(id);
+        if (presupuesto == null)
+        {
+            return NotFound();
+        }
+        return View(presupuesto);
     }
         
-    [HttpGet]
+    [HttpPost]
     public IActionResult ConfirmarEliminarPresupuesto(int id)
     {
-        if (presupuestosRepository.ObtenerPorId(id) == null) return NotFound();
         presupuestosRepository.EliminarPresupuesto(id);
-        return RedirectToAction("Index");     
+        return RedirectToAction(nameof(Index));     
     }
 
-    // GET: Presupuestos/AgregarProducto
+    [HttpGet]
     public IActionResult AgregarProducto(int id)
     {
         // 1. Obtener los productos para el SelectList
@@ -90,26 +138,36 @@ public class PresupuestosController : Controller
         return View(model);
     }
 
-    // ❗ El Método CLAVE para la validación de la cantidad
-    // POST: Presupuestos/AgregarProducto
     [HttpPost]
     public IActionResult AgregarProducto(AgregarProductoViewModel model)
     {
         // 1. Chequeo de Seguridad para la Cantidad
         if (!ModelState.IsValid)
         {
-            // LÓGICA CRÍTICA DE RECARGA: Si falla la validación,
-            // debemos recargar el SelectList porque se pierde en el POST.
+            // ❌ LÓGICA CRÍTICA DE RECARGA: Si la validación falla (ej. Cantidad < 1),
+            // Muestra todos los errores en la Consola/Debug Output de Visual Studio
+            foreach (var modelStateKey in ModelState.Keys)
+            {
+                var modelStateVal = ModelState[modelStateKey];
+                foreach (var error in modelStateVal.Errors)
+                {
+                    // Imprime el nombre del campo y el error de validación exacto.
+                    Console.WriteLine($"Error en el campo '{modelStateKey}': {error.ErrorMessage}");
+                }
+            }
+    
+            // DEBEMOS recargar el SelectList antes de devolver la vista.
             var productos = productoRepository.ListarTodosLosProductos();
             model.ListaProductos = new SelectList(productos, "IdProducto", "Descripcion");
-            
+
             // Devolvemos el modelo con los errores y el dropdown recargado
             return View(model);
         }
+
         
-        // 2. Si es VÁLIDO: Llamamos al repositorio para guardar la relación
-        presupuestosRepository.InsertarProductoYCantidadEnPresupuesto(model.IdPresupuesto, model.IdProducto, model.Cantidad);
-        
+        // 🟢 2. Si es VÁLIDO: Llamamos al repositorio para guardar la relación
+        presupuestosRepository.InsertarProductoYCantidad(model.IdPresupuesto, model.IdProducto, model.Cantidad);
+
         // 3. Redirigimos al detalle del presupuesto
         return RedirectToAction(nameof(DetallePresupuesto), new { id = model.IdPresupuesto });
     }

@@ -4,20 +4,23 @@
     ViewData["Title"] = "Modificar Producto";
 }
 
+<h2 class="mt-4">Modificar Producto</h2>
+<hr />
+
 <section class="d-flex justify-content-center align-items-center" style="height: 70vh;">
     <article class="border rounded p-5">
         <form asp-controller="Productos" asp-action="ModificarProducto" method="post">
             <section class="form-group p-2">
                 <label asp-for="Descripcion" class="form-label">Descripcion</label>
-                <input type="text" asp-for="Descripcion" class="form-control-sm" value="@Model.Descripcion">
+                <input type="text" asp-for="Descripcion" class="form-control-sm">
                 <span asp-validation-for="Descripcion" class="text-danger"></span>
             </section>
             <section class="form-group d-flex justify-content-between p-2">
                 <label asp-for="Precio" class="form-label">Precio</label>
-                <input type="number" asp-for="Precio" class="form-control-sm" value="@Model.Precio">
+                <input type="number" asp-for="Precio" class="form-control-sm">
                 <span asp-validation-for="Precio" class="text-danger"></span>
             </section>
-            <input type="hidden" asp-for="@Model.IdProducto">
+            <input type="hidden" asp-for="IdProducto">
             <section class="form-group p-2">
                 <input type="submit" value="modificar" class="btn btn-primary">
                 <a class="btn btn-secondary" asp-controller="Productos" asp-action="Index">volver</a>

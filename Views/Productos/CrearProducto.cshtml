@@ -3,6 +3,10 @@
 @{
     ViewData["Title"] = "Crear Producto";
 }
+
+<h2 class="mt-4">Crear Nuevo Producto</h2>
+<hr />
+
 <section class="d-flex justify-content-center align-items-center" style="height: 70vh;">
     <article class="border rounded p-5">
         <form asp-controller="Productos" asp-action="CrearProducto" method="post">
@@ -23,6 +27,7 @@
         </form>
     </article>
 </section>
+
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

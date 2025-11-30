@@ -24,7 +24,7 @@ public class ProductosController : Controller
     [HttpGet]
     public IActionResult CrearProducto()
     {
-        return View();
+        return View(new ProductoViewModel());
     }
 
     [HttpPost]
@@ -39,8 +39,8 @@ public class ProductosController : Controller
         // 2. SI ES VÁLIDO: Mapeo Manual de VM a Modelo de Dominio
         var nuevoProducto = new Producto
         {
-            descripcion = productoVM.Descripcion,
-            precio = productoVM.Precio
+            Descripcion = productoVM.Descripcion,
+            Precio = productoVM.Precio
         };
         // 3. Llamada al Repositorio
         productoRepository.CrearProducto(nuevoProducto);
@@ -51,7 +51,16 @@ public class ProductosController : Controller
     public IActionResult ModificarProducto(int id)
     {
         var producto = productoRepository.ObtenerPorId(id);
-        return View(producto);
+
+        if (producto == null) return NotFound();
+
+        var prodVM = new ProductoViewModel
+        {
+            IdProducto = producto.IdProducto,
+            Descripcion = producto.Descripcion,
+            Precio = producto.Precio
+        };
+        return View(prodVM);
     }
 
     [HttpPost]
@@ -66,26 +75,27 @@ public class ProductosController : Controller
         // 2. Mapeo Manual de VM a Modelo de Dominio
         var productoAEditar = new Producto
         {
-            idProducto = productoVM.IdProducto, // Necesario para el UPDATE
-            descripcion = productoVM.Descripcion,
-            precio = productoVM.Precio
+            IdProducto = productoVM.IdProducto, // Necesario para el UPDATE
+            Descripcion = productoVM.Descripcion,
+            Precio = productoVM.Precio
         };
         // 3. Llamada al Repositorio
-        productoRepository.ModificarProducto(id, productoAEditar);
+        productoRepository.ModificarProducto(productoAEditar);
         return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]
     public IActionResult EliminarProducto(int id)
     {
-        return View(id);
+        var producto = productoRepository.ObtenerPorId(id);
+        return View(producto);
     }
         
-    [HttpGet]
+    [HttpPost]
     public IActionResult ConfirmarEliminarProducto(int id)
     {
         if (productoRepository.ObtenerPorId(id) == null) return NotFound();
         productoRepository.EliminarProducto(id);
-        return RedirectToAction("Index");     
+        return RedirectToAction(nameof(Index));     
     }
 }

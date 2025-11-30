@@ -1,5 +1,8 @@
-using tl2_tp8_2025_jm07_web.Models;
-@model List<Presupuestos>
+@model List<tl2_tp8_2025_jm07_web.Models.Presupuestos>
+
+@{
+    ViewData["Title"] = "Listado de Presupuestos";
+}
 
 <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
     <div class="container-fluid">
@@ -27,7 +30,7 @@ using tl2_tp8_2025_jm07_web.Models;
                     foreach (var item in Model)
                     {
                         <tr>
-                            <td>@item.nombreDestinatario</td>
+                            <td>@item.NombreDestinatario</td>
                             <td>@item.FechaCreacion</td>
 
                             <td><a asp-controller="Presupuestos" asp-action="DetallePresupuesto" asp-route-id="@item.IdPresupuesto" class="btn btn-secondary">Detalle</a></td>

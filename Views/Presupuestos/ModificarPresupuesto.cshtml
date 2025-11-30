@@ -17,10 +17,10 @@
                 <input type="text" asp-for="FechaCreacion" class="form-control-sm" value="@Model.FechaCreacion">
                 <span asp-validation-for="FechaCreacion" class="text-danger"></span>
             </section>
-            <input type="hidden" asp-for="@Model.IdPresupuesto">
+            <input type="hidden" asp-for="IdPresupuesto">
             <section class="form-group p-2">
-                <input type="submit" value="modificar" class="btn btn-primary">
-                <a class="btn btn-danger " asp-controller="Presupuestos" asp-action="Index">volver</a>
+                <input type="submit" value="modificar" class="btn btn-danger">
+                <a class="btn btn-primary" asp-controller="Presupuestos" asp-action="Index">volver</a>
             </section>
         </form>
     </article>

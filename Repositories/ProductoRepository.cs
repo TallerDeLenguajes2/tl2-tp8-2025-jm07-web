@@ -1,8 +1,4 @@
 ﻿using Microsoft.Data.Sqlite;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using tl2_tp8_2025_jm07_web.Models;
 
 namespace tl2_tp8_2025_jm07_web.Repositories;
@@ -10,26 +6,25 @@ namespace tl2_tp8_2025_jm07_web.Repositories;
 public class ProductoRepository
 {
     //Conexion con mi base de datos
-    private string cadenaConexion = "Data Source=DB/Tienda.db;";
+    private readonly string cadenaConexion = "Data Source=DB/Tienda.db;";
 
     public void CrearProducto(Producto producto)
     {
+        using var conexion = new SqliteConnection(cadenaConexion); 
+        conexion.Open();
+
         var sql = $"INSERT INTO productos (Descripcion, Precio) VALUES (@Descripcion, @Precio)";
-        using (SqliteConnection conexion = new SqliteConnection(cadenaConexion))
-        {
-            conexion.Open();
-            var comando = new SqliteCommand(sql, conexion);
+        using var comando = new SqliteCommand(sql, conexion);
 
-            comando.Parameters.Add(new SqliteParameter("@Descripcion", producto.descripcion));
-            comando.Parameters.Add(new SqliteParameter("@Precio", producto.precio));
+        comando.Parameters.Add(new SqliteParameter("@Descripcion", producto.Descripcion));
+        comando.Parameters.Add(new SqliteParameter("@Precio", producto.Precio));
 
-            comando.ExecuteNonQuery();
+        comando.ExecuteNonQuery();
 
-            conexion.Close();
-        }
+        conexion.Close();
     }
 
-    public void ModificarProducto(int id, Producto producto)
+    public void ModificarProducto(Producto producto)
     {
         using var conexion = new SqliteConnection(cadenaConexion);
         conexion.Open();
@@ -37,9 +32,9 @@ public class ProductoRepository
         string sql = "UPDATE productos SET Descripcion = @Descripcion, Precio = @Precio WHERE IdProducto = @IdProducto";
         using var comando = new SqliteCommand(sql, conexion);
 
-        comando.Parameters.Add(new SqliteParameter("@Descripcion", producto.descripcion));
-        comando.Parameters.Add(new SqliteParameter("@Precio", producto.precio));
-        comando.Parameters.Add(new SqliteParameter("@IdProducto", id));
+        comando.Parameters.Add(new SqliteParameter("@Descripcion", producto.Descripcion));
+        comando.Parameters.Add(new SqliteParameter("@Precio", producto.Precio));
+        comando.Parameters.Add(new SqliteParameter("@IdProducto", producto.IdProducto));
 
         comando.ExecuteNonQuery();
 
@@ -62,9 +57,9 @@ public class ProductoRepository
         {
             var p = new Producto
             {
-                idProducto = Convert.ToInt32(lector["IdProducto"]),
-                descripcion = lector["Descripcion"].ToString(),
-                precio = Convert.ToInt32(lector["Precio"]),
+                IdProducto = Convert.ToInt32(lector["IdProducto"]),
+                Descripcion = lector["Descripcion"].ToString()!,
+                Precio = Convert.ToInt32(lector["Precio"]),
             };
             productos.Add(p);
         }
@@ -75,6 +70,8 @@ public class ProductoRepository
 
     public Producto? ObtenerPorId(int id)
     {
+        Producto ?p = null;
+
         using var conexion = new SqliteConnection(cadenaConexion);
         conexion.Open();
 
@@ -87,21 +84,19 @@ public class ProductoRepository
 
         if (lector.Read())
         {
-            var p = new Producto
+            p = new Producto
             {
-                idProducto = Convert.ToInt32(lector["IdProducto"]),
-                descripcion = lector["Descripcion"].ToString(),
-                precio = Convert.ToInt32(lector["Precio"]),
+                IdProducto = Convert.ToInt32(lector["IdProducto"]),
+                Descripcion = lector["Descripcion"].ToString()!,
+                Precio = Convert.ToInt32(lector["Precio"]),
             };
-            conexion.Close();
-            return p;
         }
 
         conexion.Close();
-        return null;
+        return p;
     }
 
-    public bool EliminarProducto(int id)
+    public void EliminarProducto(int id)
     {
         using var conexion = new SqliteConnection(cadenaConexion);
         conexion.Open();
@@ -112,10 +107,8 @@ public class ProductoRepository
 
         comando.Parameters.Add(new SqliteParameter("@id", id));
 
-        int filasAfectadas = comando.ExecuteNonQuery();
+        comando.ExecuteNonQuery();
 
         conexion.Close();
-        
-        return filasAfectadas > 0;
     }
 }
