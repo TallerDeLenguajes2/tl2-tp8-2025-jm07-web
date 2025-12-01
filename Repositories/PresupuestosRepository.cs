@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using tl2_tp8_2025_jm07_web.Models;
+using tl2_tp8_2025_jm07_web.Interfaces;
 
 namespace tl2_tp8_2025_jm07_web.Repositories;
 

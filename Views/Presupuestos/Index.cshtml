@@ -31,7 +31,7 @@
                     {
                         <tr>
                             <td>@item.NombreDestinatario</td>
-                            <td>@item.FechaCreacion</td>
+                            <td>@item.FechaCreacion.ToString("dd/MM/yyyy")</td>
 
                             <td><a asp-controller="Presupuestos" asp-action="DetallePresupuesto" asp-route-id="@item.IdPresupuesto" class="btn btn-secondary">Detalle</a></td>
                             <td><a asp-controller="Presupuestos" asp-action="ModificarPresupuesto" asp-route-id="@item.IdPresupuesto" class="btn btn-secondary">Modificar</a></td>

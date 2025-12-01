@@ -1,33 +1,64 @@
 using Microsoft.AspNetCore.Mvc;
+using System.Diagnostics;
 using tl2_tp8_2025_jm07_web.Models;
 using tl2_tp8_2025_jm07_web.Repositories;
 using tl2_tp8_2025_jm07_web.ViewModels; //Necesario para poder llegar a los ViewModels
 using Microsoft.AspNetCore.Mvc.Rendering; // Necesario para SelectList
+using tl2_tp8_2025_jm07_web.Interfaces;
 
 
 namespace tl2_tp8_2025_jm07_web.Controllers;
 
 public class PresupuestosController : Controller
 {
-    private readonly PresupuestosRepository presupuestosRepository;
-    private readonly ProductoRepository productoRepository; // Necesitamos el repositorio de Productos para llenar el dropdown
-    public PresupuestosController()
+    private IPresupuestoRepository _presupuestosRepository;
+    private IProductoRepository _productoRepository; // Necesitamos el repositorio de Productos para llenar el dropdown
+    private IAuthenticationService _authService;
+
+    public PresupuestosController(IPresupuestoRepository repo, IProductoRepository prodRepo, IAuthenticationService authService)
     {
-        presupuestosRepository = new PresupuestosRepository();
-        productoRepository = new ProductoRepository();
+        _presupuestosRepository = repo;
+        _productoRepository = prodRepo;
+        _authService = authService;
     }
     //A partir de aquí van todos los Action Methods (Get, Post,etc.)
 
     [HttpGet]
     public IActionResult Index()
     {
-        List<Presupuestos> presupuestos = presupuestosRepository.ListarTodosLosPresupuestos();
-        return View(presupuestos);
+        // Comprobación manual de autenticación
+        if (!_authService.IsAuthenticated())
+        {
+            return RedirectToAction("Index", "Login");
+        }
+
+        if (_authService.HasAccessLevel("Administrador") || _authService.HasAccessLevel("Cliente") )
+        {
+            //si es admin o cliente entra
+            var presupuestos = _presupuestosRepository.ListarTodosLosPresupuestos();
+            return View(presupuestos);
+        }
+        else
+        {
+            return RedirectToAction("Index", "Login");
+        }
     }
 
     [HttpGet]
     public IActionResult CrearPresupuesto()
     {
+        if (!_authService.IsAuthenticated())
+        {
+            return RedirectToAction("Index", "Login");
+        }
+
+        // Comprobación manual de nivel de acceso
+        if (!_authService.HasAccessLevel("Administrador"))
+        {
+            return RedirectToAction(nameof(AccesoDenegado));
+        }
+
+        // Se retorna un VM vacío para el formulario
         return View(new PresupuestoViewModel()); 
     }
 
@@ -43,24 +74,26 @@ public class PresupuestosController : Controller
         // 2. CHEQUEO DE SEGURIDAD (incluye el error de Fecha si se añadió)
         if (!ModelState.IsValid)
         {
-                //Si falla: Retorna a la misma vista con el VM para mostrar los errores
+            //Si falla: Retorna a la misma vista con el VM para mostrar los errores
             return View(presupuestoVM); 
         }
 
+        // 3. SI ES VÁLIDO: Mapeo Manual (VM -> Modelo de Dominio)
         Presupuestos nuevoPresupuesto = new Presupuestos
         {
             NombreDestinatario = presupuestoVM.NombreDestinatario,
             FechaCreacion = presupuestoVM.FechaCreacion
         };
         
-        presupuestosRepository.CrearPresupuesto(nuevoPresupuesto);
-        return RedirectToAction("Index");
+        // 4. Llamada al Repositorio
+        _presupuestosRepository.CrearPresupuesto(nuevoPresupuesto);
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]
     public IActionResult DetallePresupuesto(int id)
     {
-        var presupuesto = presupuestosRepository.ObtenerPorId(id);
+        var presupuesto = _presupuestosRepository.ObtenerPorId(id);
         if (presupuesto == null)
         {
             return NotFound();
@@ -71,9 +104,21 @@ public class PresupuestosController : Controller
     [HttpGet]
     public IActionResult ModificarPresupuesto(int id)
     {
-        var presupuesto = presupuestosRepository.ObtenerPorId(id);
+        if (!_authService.IsAuthenticated())
+        {
+            return RedirectToAction("Index", "Login");
+        }
+
+        // Comprobación manual de nivel de acceso
+        if (!_authService.HasAccessLevel("Administrador"))
+        {
+            return RedirectToAction(nameof(AccesoDenegado));
+        }
+
+        var presupuesto = _presupuestosRepository.ObtenerPorId(id);
         if (presupuesto == null) return NotFound();
 
+        // Mapeo inverso (Modelo de Dominio -> VM) para la vista GET
         var presupuestoVM = new PresupuestoViewModel
         {
             IdPresupuesto = presupuesto.IdPresupuesto,
@@ -88,12 +133,20 @@ public class PresupuestosController : Controller
     {
         if (id != presupuestoVM.IdPresupuesto) return NotFound();
 
-        // VALIDACIÓN: La fecha no puede ser futura
+        // 1. VALIDACIÓN: La fecha no puede ser futura
         if (presupuestoVM.FechaCreacion > DateTime.Today)
         {
             ModelState.AddModelError("FechaCreacion", "La fecha ingresada no es válida.");
         }
 
+        // 2. CHEQUEO DE SEGURIDAD
+        if (!ModelState.IsValid)
+        {
+            // Si falla: Retorna a la vista con el VM
+            return View(presupuestoVM); 
+        }
+
+        // 3. Mapeo Manual (VM -> Modelo de Dominio)
         Presupuestos presupuestoAEditar = new Presupuestos
         {
             IdPresupuesto = presupuestoVM.IdPresupuesto,
@@ -101,14 +154,26 @@ public class PresupuestosController : Controller
             FechaCreacion = presupuestoVM.FechaCreacion
         };
 
-        presupuestosRepository.ModificarPresupuesto(presupuestoAEditar);
+        // 4. Llamada al Repositorio
+        _presupuestosRepository.ModificarPresupuesto(presupuestoAEditar);
         return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]
     public IActionResult EliminarPresupuesto(int id)
     {
-        var presupuesto = presupuestosRepository.ObtenerPorId(id);
+        if (!_authService.IsAuthenticated())
+        {
+            return RedirectToAction("Index", "Login");
+        }
+
+        // Comprobación manual de nivel de acceso
+        if (!_authService.HasAccessLevel("Administrador"))
+        {
+            return RedirectToAction(nameof(AccesoDenegado));
+        }
+
+        var presupuesto = _presupuestosRepository.ObtenerPorId(id);
         if (presupuesto == null)
         {
             return NotFound();
@@ -119,15 +184,27 @@ public class PresupuestosController : Controller
     [HttpPost]
     public IActionResult ConfirmarEliminarPresupuesto(int id)
     {
-        presupuestosRepository.EliminarPresupuesto(id);
+        _presupuestosRepository.EliminarPresupuesto(id);
         return RedirectToAction(nameof(Index));     
     }
 
     [HttpGet]
     public IActionResult AgregarProducto(int id)
     {
+        if (!_authService.IsAuthenticated())
+        {
+            return RedirectToAction("Index", "Login");
+        }
+
+        // Comprobación manual de nivel de acceso
+        if (!_authService.HasAccessLevel("Administrador"))
+        {
+            return RedirectToAction(nameof(AccesoDenegado));
+        }
+
         // 1. Obtener los productos para el SelectList
-        List<Producto> productos = productoRepository.ListarTodosLosProductos();
+        List<Producto> productos = _productoRepository.ListarTodosLosProductos();
+
         // 2. Crear el ViewModel
         AgregarProductoViewModel model = new AgregarProductoViewModel
         {
@@ -144,7 +221,7 @@ public class PresupuestosController : Controller
         // 1. Chequeo de Seguridad para la Cantidad
         if (!ModelState.IsValid)
         {
-            // ❌ LÓGICA CRÍTICA DE RECARGA: Si la validación falla (ej. Cantidad < 1),
+            // LÓGICA CRÍTICA DE RECARGA: Si la validación falla (ej. Cantidad < 1),
             // Muestra todos los errores en la Consola/Debug Output de Visual Studio
             foreach (var modelStateKey in ModelState.Keys)
             {
@@ -157,7 +234,7 @@ public class PresupuestosController : Controller
             }
     
             // DEBEMOS recargar el SelectList antes de devolver la vista.
-            var productos = productoRepository.ListarTodosLosProductos();
+            var productos = _productoRepository.ListarTodosLosProductos();
             model.ListaProductos = new SelectList(productos, "IdProducto", "Descripcion");
 
             // Devolvemos el modelo con los errores y el dropdown recargado
@@ -165,10 +242,23 @@ public class PresupuestosController : Controller
         }
 
         
-        // 🟢 2. Si es VÁLIDO: Llamamos al repositorio para guardar la relación
-        presupuestosRepository.InsertarProductoYCantidad(model.IdPresupuesto, model.IdProducto, model.Cantidad);
+        // 2. Si es VÁLIDO: Llamamos al repositorio para guardar la relación
+        _presupuestosRepository.InsertarProductoYCantidad(model.IdPresupuesto, model.IdProducto, model.Cantidad);
 
         // 3. Redirigimos al detalle del presupuesto
         return RedirectToAction(nameof(DetallePresupuesto), new { id = model.IdPresupuesto });
+    }
+
+    // Nueva Acción: Simplemente devuelve una vista estática con el mensaje.
+    public IActionResult AccesoDenegado()
+    {
+        // El usuario está logueado, pero no tiene el rol suficiente.
+        return View();
+    }    
+        
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error()
+    {
+        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
 }

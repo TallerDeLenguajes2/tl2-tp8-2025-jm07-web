@@ -16,7 +16,7 @@ public class UsuarioRepository : IUserRepository
         Usuario user = null;
 
         //Consulta SQL que busca por Usuario Y Contrasena
-        /const string sql = @"SELECT Id, Nombre, User, Pass, Rol
+        var sql = @"SELECT Id, Nombre, User, Pass, Rol
                             FROM Usuarios
                             WHERE User = @Usuario AND Pass = @Contrasenia";
                             
@@ -27,7 +27,7 @@ public class UsuarioRepository : IUserRepository
         
         // Se usan parámetros para prevenir inyección SQL
         comando.Parameters.AddWithValue("@Usuario", usuario);
-        comando.Parameters.AddWithValue("@Contrasena", contrasenia);
+        comando.Parameters.AddWithValue("@Contrasenia", contrasenia);
         
         using var lector = comando.ExecuteReader();
         

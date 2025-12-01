@@ -1,30 +1,56 @@
+using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using tl2_tp8_2025_jm07_web.Models;
 using tl2_tp8_2025_jm07_web.Repositories;
-using tl2_tp8_2025_jm07_web.ViewModels; 
+using tl2_tp8_2025_jm07_web.ViewModels;
+using tl2_tp8_2025_jm07_web.Interfaces;
 
 namespace tl2_tp8_2025_jm07_web.Controllers;
 
 public class ProductosController : Controller
 {
-    private ProductoRepository productoRepository;
-    public ProductosController()
+    private IProductoRepository _productoRepository;
+    private IAuthenticationService _authService;
+
+    public ProductosController( IProductoRepository prodRepo, IAuthenticationService authService)
     {
-        productoRepository = new ProductoRepository();
+        // productoRepository = new ProductoRepository();
+        _productoRepository = prodRepo;
+        _authService = authService;
     }
     //A partir de aquí van todos los Action Methods (Get, Post,etc.)
 
     [HttpGet]
     public IActionResult Index()
     {
-        List<Producto> productos = productoRepository.ListarTodosLosProductos();
+        // Aplicamos el chequeo de seguridad
+        var securityCheck = CheckAdminPermissions();
+        if (securityCheck != null) return securityCheck;
+
+        List<Producto> productos = _productoRepository.ListarTodosLosProductos();
         return View(productos);
+    }
+
+    [HttpGet]
+    public IActionResult DetalleProducto(int id)
+    {
+        // Aplicamos el chequeo de seguridad
+        var securityCheck = CheckAdminPermissions();
+        if (securityCheck != null) return securityCheck;
+
+        Producto producto = _productoRepository.ObtenerPorId(id);
+        if (producto == null) return NotFound();
+        return View(producto);
     }
 
     [HttpGet]
     public IActionResult CrearProducto()
     {
-        return View(new ProductoViewModel());
+        // Aplicamos el chequeo de seguridad
+        var securityCheck = CheckAdminPermissions();
+        if (securityCheck != null) return securityCheck;
+
+        return View();
     }
 
     [HttpPost]
@@ -43,14 +69,18 @@ public class ProductosController : Controller
             Precio = productoVM.Precio
         };
         // 3. Llamada al Repositorio
-        productoRepository.CrearProducto(nuevoProducto);
+        _productoRepository.CrearProducto(nuevoProducto);
         return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]
     public IActionResult ModificarProducto(int id)
     {
-        var producto = productoRepository.ObtenerPorId(id);
+         // Aplicamos el chequeo de seguridad
+        var securityCheck = CheckAdminPermissions();
+        if (securityCheck != null) return securityCheck;
+
+        var producto = _productoRepository.ObtenerPorId(id);
 
         if (producto == null) return NotFound();
 
@@ -80,22 +110,56 @@ public class ProductosController : Controller
             Precio = productoVM.Precio
         };
         // 3. Llamada al Repositorio
-        productoRepository.ModificarProducto(productoAEditar);
+        _productoRepository.ModificarProducto(productoAEditar);
         return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]
     public IActionResult EliminarProducto(int id)
     {
-        var producto = productoRepository.ObtenerPorId(id);
+        // Aplicamos el chequeo de seguridad
+        var securityCheck = CheckAdminPermissions();
+        if (securityCheck != null) return securityCheck;
+
+        var producto = _productoRepository.ObtenerPorId(id);
         return View(producto);
     }
         
     [HttpPost]
     public IActionResult ConfirmarEliminarProducto(int id)
     {
-        if (productoRepository.ObtenerPorId(id) == null) return NotFound();
-        productoRepository.EliminarProducto(id);
+        if (_productoRepository.ObtenerPorId(id) == null) return NotFound();
+        _productoRepository.EliminarProducto(id);
         return RedirectToAction(nameof(Index));     
     }
+
+
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error()
+    {
+        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+    }
+
+    private IActionResult CheckAdminPermissions()
+    {
+        // 1. No logueado? -> Login (Punto 2.e.iii)
+        if (!_authService.IsAuthenticated())
+        {
+            return RedirectToAction("Index", "Login");
+        }
+        
+        // 2. No es Administrador? -> Error (Punto 2.e.i)
+        if (!_authService.HasAccessLevel("Administrador"))
+        {
+            // Usamos Error403 o redirigimos al Login si no existe vista de error.
+            return RedirectToAction(nameof(AccesoDenegado)); 
+        }
+        return null; // Permiso concedido
+    }
+
+    public IActionResult AccesoDenegado()
+    {
+        // El usuario está logueado, pero no tiene el rol suficiente.
+        return View();
+    }   
 }

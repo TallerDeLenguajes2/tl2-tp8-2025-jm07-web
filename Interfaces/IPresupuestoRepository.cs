@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using tl2_tp8_2025_jm07_web.Models; // Asegúrate de tener los using correctos
+using tl2_tp8_2025_jm07_web.Models;
 
 namespace tl2_tp8_2025_jm07_web.Interfaces;
 

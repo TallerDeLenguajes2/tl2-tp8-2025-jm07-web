@@ -1,6 +1,6 @@
-using tl2_tp8_2025_jm07_webl.Interfaces; 
+using tl2_tp8_2025_jm07_web.Interfaces; 
 using tl2_tp8_2025_jm07_web.Repositories; 
-using tl2_tp8_2025_jm07_web.Services; // ❗ Nuevo using
+using tl2_tp8_2025_jm07_web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,12 +16,15 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUserRepository, UsuarioRepository>();
 builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
 builder.Services.AddScoped<IProductoRepository, ProductoRepository>();
-builder.Services.AddScoped<IPresupuestoRepository, PresupuestoRepository>();
+builder.Services.AddScoped<IPresupuestoRepository, PresupuestosRepository>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
+
+// Usar sesiones
+app.UseSession();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
