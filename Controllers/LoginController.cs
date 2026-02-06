@@ -7,11 +7,13 @@ namespace tl2_tp8_2025_jm07_web.Controllers;
 public class LoginController : Controller
 {
     private readonly IAuthenticationService _authenticationService;
+    private readonly ILogger<LoginController> _logger;
 
     // Inyección de dependencias
     public LoginController(IAuthenticationService authenticationService, ILogger<LoginController> logger)
     {
         _authenticationService = authenticationService;
+        _logger = logger;
     }
 
     // Acción que devuelve la vista de login
@@ -30,24 +32,40 @@ public class LoginController : Controller
     [HttpPost]
     public IActionResult Login(LoginViewModel model)
     {
-        // Verificar que los datos de entrada no estén vacíos
-        if (string.IsNullOrEmpty(model.Username) || string.IsNullOrEmpty(model.Password))
+        try
         {
-            model.ErrorMessage = "Por favor ingrese su nombre de usuario y contraseña.";
+            // Verificar que los datos de entrada no estén vacíos
+            if (string.IsNullOrEmpty(model.Username) || string.IsNullOrEmpty(model.Password))
+            {
+                model.ErrorMessage = "Por favor ingrese su nombre de usuario y contraseña.";
+                return View("Index", model);
+            }
+
+            // Si el usuario existe y las credenciales son correctas
+            if (_authenticationService.Login(model.Username, model.Password))
+            {
+                // Redirigir a la página principal o dashboard
+                _logger.LogInformation("El usuario {Usuario} ingresó correctamente", model.Username);
+                return RedirectToAction("Index", "Home");
+            }
+
+            // Si las credenciales no son correctas, mostrar mensaje de error
+            _logger.LogWarning(
+                "Intento de acceso inválido + Usuario: {Usuario} + Clave ingresada: {Clave}",
+                model.Username,
+                model.Password
+            );
+            
+            model.ErrorMessage = "Credenciales inválidas.";
+            model.IsAuthenticated = false;
             return View("Index", model);
         }
-
-        // Si el usuario existe y las credenciales son correctas
-        if (_authenticationService.Login(model.Username, model.Password))
+        catch (Exception ex)
         {
-            // Redirigir a la página principal o dashboard
-            return RedirectToAction("Index", "Home");
-        }
-
-        // Si las credenciales no son correctas, mostrar mensaje de error
-        model.ErrorMessage = "Credenciales inválidas.";
-        model.IsAuthenticated = false;
-        return View("Index", model);
+            _logger.LogError(ex.ToString());
+            //model.ErrorMessage = "Ocurrió un error inesperado.";
+            return View("Index", model);
+        }  
     }
 
     // Acción para cerrar sesión
