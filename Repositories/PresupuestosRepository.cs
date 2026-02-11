@@ -7,34 +7,44 @@ namespace tl2_tp8_2025_jm07_web.Repositories;
 public class PresupuestosRepository: IPresupuestoRepository
 {
     //Conexion con mi base de datos
-    private readonly string cadenaConexion = "Data Source=DB/Tienda.db;";
+    private readonly string _cadenaConexion;// = "Data Source=DB/Tienda.db;";
 
     // Mantenemos Acoplamiento Fuerte: El Repositorio de Presupuestos
     // instancia al Repositorio de Productos para obtener los detalles.
-    private readonly ProductoRepository productoRepo = new ProductoRepository();
+    private readonly ProductoRepository productoRepo;// = new ProductoRepository();
+
+    public PresupuestosRepository(string CadenaDeConexion)
+    {
+        _cadenaConexion = CadenaDeConexion;
+        productoRepo = new ProductoRepository(CadenaDeConexion);
+    }
 
     public void CrearPresupuesto(Presupuestos presupuesto)
     {
-        using var conexion = new SqliteConnection(cadenaConexion);
-        conexion.Open();
-
-        var sql = "INSERT INTO presupuestos (NombreDestinatario, FechaCreacion) VALUES (@NombreDestinatario, @FechaCreacion)";
-
-        var comando = new SqliteCommand(sql, conexion);
-
-        comando.Parameters.Add(new SqliteParameter("@NombreDestinatario", presupuesto.NombreDestinatario));
-        comando.Parameters.Add(new SqliteParameter("@FechaCreacion", presupuesto.FechaCreacion));
-
-        comando.ExecuteNonQuery();
-
-        conexion.Close();
+        try
+        {
+            using var conexion = new SqliteConnection(_cadenaConexion);
+            conexion.Open();
+            
+            var sql = "INSERT INTO presupuestos (NombreDestinatario, FechaCreacion) VALUES (@NombreDestinatario, @FechaCreacion)";
+            
+            var comando = new SqliteCommand(sql, conexion);
+            
+            comando.Parameters.Add(new SqliteParameter("@NombreDestinatario", presupuesto.NombreDestinatario));
+            comando.Parameters.Add(new SqliteParameter("@FechaCreacion", presupuesto.FechaCreacion));
+            comando.ExecuteNonQuery();
+        }
+        catch(Exception ex)
+        {
+            throw new Exception("Error al crear el presupuesto", ex);
+        }
     }
 
     public List<Presupuestos> ListarTodosLosPresupuestos()
     {
         var presupuestos = new List<Presupuestos>();
         
-        using var conexion = new SqliteConnection(cadenaConexion);
+        using var conexion = new SqliteConnection(_cadenaConexion);
         conexion.Open();
 
         string sql = @"SELECT * FROM presupuestos;";
@@ -60,39 +70,36 @@ public class PresupuestosRepository: IPresupuestoRepository
 
     public Presupuestos ObtenerPorId(int id)
     {
-        Presupuestos presupuesto = null;
-
-        using var conexion = new SqliteConnection(cadenaConexion);
+        using var conexion = new SqliteConnection(_cadenaConexion);
         conexion.Open();
 
         string sql = "SELECT * FROM presupuestos WHERE IdPresupuesto = @id";
-
         using var comando = new SqliteCommand(sql, conexion);
         comando.Parameters.Add(new SqliteParameter("@id", id));
 
         using var lector = comando.ExecuteReader();
 
-        if (lector.Read())
+        if (!lector.Read())
         {
-            presupuesto = new Presupuestos
-            {
-                IdPresupuesto = Convert.ToInt32(lector["IdPresupuesto"]),
-                NombreDestinatario = lector["NombreDestinatario"].ToString(),
-                FechaCreacion = Convert.ToDateTime(lector["FechaCreacion"]),
-            };
+            throw new Exception($"No existe un presupuesto con id {id}");
         }
+
+        var presupuesto = new Presupuestos
+        {
+            IdPresupuesto = Convert.ToInt32(lector["IdPresupuesto"]),
+            NombreDestinatario = lector["NombreDestinatario"].ToString(),
+            FechaCreacion = Convert.ToDateTime(lector["FechaCreacion"]),
+        };
 
         // Lógica Crítica: Cargar los detalles del presupuesto
         presupuesto.Detalle = ObtenerDetalles(id);
-
-        lector.Close();
 
         return presupuesto;
     }
 
     public void ModificarPresupuesto(Presupuestos presupuesto)
     {
-        using var conexion = new SqliteConnection(cadenaConexion);
+        using var conexion = new SqliteConnection(_cadenaConexion);
         conexion.Open();
 
         string sql = "UPDATE presupuestos SET NombreDestinatario = @NombreDestinatario, FechaCreacion = @FechaCreacion WHERE IdPresupuesto = @IdPresupuesto";
@@ -102,29 +109,42 @@ public class PresupuestosRepository: IPresupuestoRepository
         comando.Parameters.Add(new SqliteParameter("@FechaCreacion", presupuesto.FechaCreacion));
         comando.Parameters.Add(new SqliteParameter("@IdPresupuesto", presupuesto.IdPresupuesto));
 
-        comando.ExecuteNonQuery();
+        int filasAfectadas = comando.ExecuteNonQuery();
+
+        if (filasAfectadas == 0)
+        {
+            throw new Exception("No se pudo modificar el presupuesto");
+        }
 
         conexion.Close();
     }
 
     public void InsertarProductoYCantidad(int IdPresupuesto, int IdProducto, int Cantidad)
     {
-        var sql = "INSERT INTO presupuestosDetalle (IdPresupuesto, IdProducto, Cantidad) VALUES (@IdPresupuesto, @IdProducto, @Cantidad)";
+        try
+        {
+            var sql = @"INSERT INTO presupuestosDetalle (IdPresupuesto, IdProducto, Cantidad) 
+                    VALUES (@IdPresupuesto, @IdProducto, @Cantidad)";
 
-        using var conexion = new SqliteConnection(cadenaConexion);
-        conexion.Open();
+            using var conexion = new SqliteConnection(_cadenaConexion);
+            conexion.Open();
 
-        using var comando = new SqliteCommand(sql, conexion);
-        comando.Parameters.AddWithValue("@IdPresupuesto", IdPresupuesto);
-        comando.Parameters.AddWithValue("@IdProducto", IdProducto);
-        comando.Parameters.AddWithValue("@Cantidad", Cantidad);
+            using var comando = new SqliteCommand(sql, conexion);
+            comando.Parameters.AddWithValue("@IdPresupuesto", IdPresupuesto);
+            comando.Parameters.AddWithValue("@IdProducto", IdProducto);
+            comando.Parameters.AddWithValue("@Cantidad", Cantidad);
 
-        comando.ExecuteNonQuery();
+            comando.ExecuteNonQuery();
+        }
+        catch(Exception ex)
+        {
+            throw new Exception("Error al agregar el producto al presupuesto", ex);
+        }
     }
 
     public void EliminarPresupuesto(int id)
     {
-        using var conexion = new SqliteConnection(cadenaConexion);
+        using var conexion = new SqliteConnection(_cadenaConexion);
         conexion.Open();
 
         // 1. Eliminar los detalles asociados
@@ -137,7 +157,13 @@ public class PresupuestosRepository: IPresupuestoRepository
         var sqlPresupuesto = "DELETE FROM presupuestos WHERE IdPresupuesto = @id";
         using var comandoPresupuesto = new SqliteCommand(sqlPresupuesto, conexion);
         comandoPresupuesto.Parameters.Add(new SqliteParameter("@id", id));
-        comandoPresupuesto.ExecuteNonQuery();
+
+        int filasAfectadas = comandoPresupuesto.ExecuteNonQuery();
+
+        if (filasAfectadas == 0)
+        {
+            throw new Exception($"No existe un presupuesto con id {id} para eliminar");
+        }
 
         conexion.Close();
     }
@@ -149,7 +175,7 @@ public class PresupuestosRepository: IPresupuestoRepository
         var detalles = new List<PresupuestosDetalle>();
         var sql = "SELECT IdPresupuesto, IdProducto, Cantidad FROM presupuestosDetalle WHERE IdPresupuesto = @IdPresupuesto";
 
-        using var conexion = new SqliteConnection(cadenaConexion);
+        using var conexion = new SqliteConnection(_cadenaConexion);
         conexion.Open();
 
         using var comando = new SqliteCommand(sql, conexion);

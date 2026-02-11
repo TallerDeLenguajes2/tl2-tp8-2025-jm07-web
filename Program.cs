@@ -21,6 +21,10 @@ builder.Services.AddScoped<IPresupuestoRepository, PresupuestosRepository>();
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
+// líneas de código a incorporar
+var CadenaDeConexion = builder.Configuration.GetConnectionString("SqliteConexion")!.ToString();
+builder.Services.AddSingleton<string>(CadenaDeConexion);
+
 var app = builder.Build();
 
 // Usar sesiones

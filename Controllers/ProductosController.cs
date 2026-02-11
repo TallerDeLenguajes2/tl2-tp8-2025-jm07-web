@@ -12,35 +12,55 @@ public class ProductosController : Controller
     private IProductoRepository _productoRepository;
     private IAuthenticationService _authService;
 
-    public ProductosController( IProductoRepository prodRepo, IAuthenticationService authService)
+    private readonly ILogger<ProductosController> _logger;
+
+    public ProductosController( IProductoRepository prodRepo, IAuthenticationService authService, ILogger<ProductosController> logger)
     {
         // productoRepository = new ProductoRepository();
         _productoRepository = prodRepo;
         _authService = authService;
+        _logger = logger;
     }
     //A partir de aquí van todos los Action Methods (Get, Post,etc.)
 
     [HttpGet]
     public IActionResult Index()
     {
-        // Aplicamos el chequeo de seguridad
-        var securityCheck = CheckAdminPermissions();
-        if (securityCheck != null) return securityCheck;
-
-        List<Producto> productos = _productoRepository.ListarTodosLosProductos();
-        return View(productos);
+        try
+        {
+            // Aplicamos el chequeo de seguridad
+            var securityCheck = CheckAdminPermissions();
+            if (securityCheck != null) return securityCheck;
+            
+            List<Producto> productos = _productoRepository.ListarTodosLosProductos();
+            return View(productos);
+        }
+        catch(Exception ex)
+        {
+            _logger.LogError(ex, "Error al listar prodcutos");
+            return RedirectToAction("Error");
+        }
     }
 
     [HttpGet]
     public IActionResult DetalleProducto(int id)
     {
-        // Aplicamos el chequeo de seguridad
-        var securityCheck = CheckAdminPermissions();
-        if (securityCheck != null) return securityCheck;
-
-        Producto producto = _productoRepository.ObtenerPorId(id);
-        if (producto == null) return NotFound();
-        return View(producto);
+        try
+        {
+            // Aplicamos el chequeo de seguridad
+            var securityCheck = CheckAdminPermissions();
+            if (securityCheck != null) return securityCheck;
+            
+            Producto producto = _productoRepository.ObtenerPorId(id);
+            if (producto == null) return NotFound();
+            
+            return View(producto);
+        }
+        catch(Exception ex)
+        {
+            _logger.LogError(ex, $"Error al obtener el producto con id {id}");
+            return RedirectToAction("Error");
+        }
     }
 
     [HttpGet]
@@ -56,83 +76,127 @@ public class ProductosController : Controller
     [HttpPost]
     public IActionResult CrearProducto(ProductoViewModel productoVM)
     {
-        // 1. CHEQUEO DE SEGURIDAD DEL SERVIDOR
-        if (!ModelState.IsValid)
+        try
         {
-            // Si falla: Devolvemos el ViewModel con los datos y errores a la Vista
-            return View(productoVM);
+            // 1. CHEQUEO DE SEGURIDAD DEL SERVIDOR
+            if (!ModelState.IsValid)
+            {
+                // Si falla: Devolvemos el ViewModel con los datos y errores a la Vista
+                return View(productoVM);
+            }
+            // 2. SI ES VÁLIDO: Mapeo Manual de VM a Modelo de Dominio
+            var nuevoProducto = new Producto
+            {
+                Descripcion = productoVM.Descripcion,
+                Precio = productoVM.Precio
+            };
+            // 3. Llamada al Repositorio
+            _productoRepository.CrearProducto(nuevoProducto);
+            return RedirectToAction(nameof(Index));
         }
-        // 2. SI ES VÁLIDO: Mapeo Manual de VM a Modelo de Dominio
-        var nuevoProducto = new Producto
+        catch(Exception ex)
         {
-            Descripcion = productoVM.Descripcion,
-            Precio = productoVM.Precio
-        };
-        // 3. Llamada al Repositorio
-        _productoRepository.CrearProducto(nuevoProducto);
-        return RedirectToAction(nameof(Index));
+            _logger.LogError(ex, "Error al crear un prodcuto");
+            return RedirectToAction("Error");
+        }
     }
 
     [HttpGet]
     public IActionResult ModificarProducto(int id)
     {
-         // Aplicamos el chequeo de seguridad
-        var securityCheck = CheckAdminPermissions();
-        if (securityCheck != null) return securityCheck;
-
-        var producto = _productoRepository.ObtenerPorId(id);
-
-        if (producto == null) return NotFound();
-
-        var prodVM = new ProductoViewModel
+        try
         {
-            IdProducto = producto.IdProducto,
-            Descripcion = producto.Descripcion,
-            Precio = producto.Precio
-        };
-        return View(prodVM);
+            // Aplicamos el chequeo de seguridad
+            var securityCheck = CheckAdminPermissions();
+            if (securityCheck != null) return securityCheck;
+            
+            var producto = _productoRepository.ObtenerPorId(id);
+            
+            if (producto == null) return NotFound();
+            
+            var prodVM = new ProductoViewModel
+            {
+                IdProducto = producto.IdProducto,
+                Descripcion = producto.Descripcion,
+                Precio = producto.Precio
+            };
+            
+            return View(prodVM);
+        }
+        catch(Exception ex)
+        {
+            _logger.LogError(ex, "Error al intentar modificar un producto");
+            return RedirectToAction("Error");
+        }
+        
     }
 
     [HttpPost]
     public IActionResult ModificarProducto(int id, ProductoViewModel productoVM)
     {
-        if (id != productoVM.IdProducto) return NotFound();
-        // 1. CHEQUEO DE SEGURIDAD DEL SERVIDOR
-        if (!ModelState.IsValid)
+        try
         {
-            return View(productoVM);
+            if (id != productoVM.IdProducto) return NotFound();
+            
+            // 1. CHEQUEO DE SEGURIDAD DEL SERVIDOR
+            if (!ModelState.IsValid)
+            {
+                return View(productoVM);
+            }
+
+            // 2. Mapeo Manual de VM a Modelo de Dominio
+            var productoAEditar = new Producto
+            {
+                IdProducto = productoVM.IdProducto, // Necesario para el UPDATE
+                Descripcion = productoVM.Descripcion,
+                Precio = productoVM.Precio
+            };
+            
+            // 3. Llamada al Repositorio
+            _productoRepository.ModificarProducto(productoAEditar);
+            return RedirectToAction(nameof(Index));
         }
-        // 2. Mapeo Manual de VM a Modelo de Dominio
-        var productoAEditar = new Producto
+        catch(Exception ex)
         {
-            IdProducto = productoVM.IdProducto, // Necesario para el UPDATE
-            Descripcion = productoVM.Descripcion,
-            Precio = productoVM.Precio
-        };
-        // 3. Llamada al Repositorio
-        _productoRepository.ModificarProducto(productoAEditar);
-        return RedirectToAction(nameof(Index));
+            _logger.LogError(ex, "Error al modificar un producto");
+            return RedirectToAction("Error");
+        } 
     }
 
     [HttpGet]
     public IActionResult EliminarProducto(int id)
     {
-        // Aplicamos el chequeo de seguridad
-        var securityCheck = CheckAdminPermissions();
-        if (securityCheck != null) return securityCheck;
-
-        var producto = _productoRepository.ObtenerPorId(id);
-        return View(producto);
+        try
+        {
+            // Aplicamos el chequeo de seguridad
+            var securityCheck = CheckAdminPermissions();
+            if (securityCheck != null) return securityCheck;
+            
+            var producto = _productoRepository.ObtenerPorId(id);
+            return View(producto);
+        }
+        catch(Exception ex)
+        {
+            _logger.LogError(ex, "Error al intentar eliminar un producto");
+            return RedirectToAction("Error");
+        } 
     }
         
     [HttpPost]
     public IActionResult ConfirmarEliminarProducto(int id)
     {
-        if (_productoRepository.ObtenerPorId(id) == null) return NotFound();
-        _productoRepository.EliminarProducto(id);
-        return RedirectToAction(nameof(Index));     
+        try
+        {
+            if (_productoRepository.ObtenerPorId(id) == null) return NotFound();
+            _productoRepository.EliminarProducto(id);
+            return RedirectToAction(nameof(Index)); 
+        }
+        catch(Exception ex)
+        {
+            _logger.LogError(ex, "Error al confirmar la eliminacion de un producto");
+            return RedirectToAction("Error");
+        }
     }
-
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()

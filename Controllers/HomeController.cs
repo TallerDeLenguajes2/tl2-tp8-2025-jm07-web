@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using tl2_tp8_2025_jm07_web.Models;
+using tl2_tp8_2025_jm07_web.ViewModels;
 
 namespace tl2_tp8_2025_jm07_web.Controllers;
 

@@ -1,4 +1,4 @@
-namespace tl2_tp8_2025_jm07_web.Models;
+namespace tl2_tp8_2025_jm07_web.ViewModels;
 
 public class ErrorViewModel
 {
